@@ -1,4 +1,4 @@
-package nn.core;
+package learn.nn.core;
 
 /**
  * An InputUnit is a Unit whose output value can be changed

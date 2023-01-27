@@ -102,7 +102,7 @@ public class BetterAdSearch implements AITurn {
 
     public int util(State s) {
         boolean turnColor = s.getTurn();
-        int turn = s.getTurn() ? -1 : 1;
+        int turn = s.getTurn() ? 1 : -1;    //maybe -1 : 1
         int util = 0;
 
         //Piece sum utility

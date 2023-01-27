@@ -3,7 +3,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 
 import PieceClass.*;
-import nn.core.MultiLayerFeedForwardNeuralNetwork;
+import learn.nn.core.MultiLayerFeedForwardNeuralNetwork;
+import learn.*;
 
 public class State {
     // State variables

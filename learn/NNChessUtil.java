@@ -1,3 +1,5 @@
+package learn;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
@@ -12,7 +14,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Scanner;
 
-import nn.core.*;
+import learn.nn.core.*;
 
 public class NNChessUtil {
 
