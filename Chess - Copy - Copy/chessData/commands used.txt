@@ -1,9 +1,0 @@
-pgn-extract -Wfen --checkmate --output out.txt games.pgn  
-
-
-RegExs
-\[+((.[^"])*)+\]*
-
-\n+[a-z]"
-
-\n[0-9]\n
