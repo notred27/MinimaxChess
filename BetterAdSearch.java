@@ -8,19 +8,19 @@ public class BetterAdSearch implements AITurn {
 
     @Override
     public void nextTurn(GameEngine g) {
-        Move m = minimaxTrialCall(g, util(g.s), false, 4);
+        Move m = minimaxTrialCall(g, util(g.s), false, 3);
         // try a method that uses the nnUtil for 2 moves, then the util / sum util for 1
         // move
         System.out.println(m);
         BetterGUI.soundBoard(g.nextTurnBot(g.s, m));
 
-        System.out.println(statesSearched);
+        System.out.println("States searched: " + statesSearched);
         statesSearched = 0;
         System.out.println(g.s.toFEN());
 
     }
 
-    double utilFactor = 0.30;
+    double utilFactor = 0.50;
     double alpha = Integer.MIN_VALUE;
     double beta = Integer.MIN_VALUE;
 
@@ -108,7 +108,9 @@ public class BetterAdSearch implements AITurn {
         //Piece sum utility
         for (Piece p : s.map.values()) {
             if (p.color == turnColor) {
-                util += p.getPieceValue() * turn;
+                if(p.getType() != 6) {
+                    util += p.getPieceValue() * turn;
+                }
             }
         }
 

@@ -73,14 +73,14 @@ public class BetterGUI extends JPanel implements MouseInputListener {
         m.drawString("Current turn" + (engine.s.currentTurn ? "White" : "Black"), 425, 20);
        
         m.drawString("W Threat: " + engine.s.threatUtil(), 425, 40);
-        m.drawString("W nnUtil: " + (engine.s.nnUtil()), 425, 60);
-        m.drawString("W test: " + (engine.s.testUtil()), 425, 80);
+       // m.drawString("W nnUtil: " + (engine.s.nnUtil()), 425, 60);
+       // m.drawString("W test: " + (engine.s.testUtil()), 425, 80);
         engine.s.nextTurn();
 
         m.setColor(Color.black);
         m.drawString("B Threat: " + engine.s.threatUtil(), 425, 100);
-        m.drawString("B nnUtil: " + (engine.s.nnUtil()), 425, 120);
-        m.drawString("B test: " + (engine.s.testUtil()), 425, 140);
+       // m.drawString("B nnUtil: " + (engine.s.nnUtil()), 425, 120);
+       // m.drawString("B test: " + (engine.s.testUtil()), 425, 140);
 
         engine.s.nextTurn();
     }

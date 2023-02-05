@@ -1,4 +1,4 @@
-package nn.core;
+package learn.nn.core;
 
 import java.io.Serializable;
 import java.util.ArrayList;

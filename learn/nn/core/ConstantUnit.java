@@ -1,4 +1,4 @@
-package nn.core;
+package learn.nn.core;
 
 /**
  * A ConstantUnit's output is always a fixed value.

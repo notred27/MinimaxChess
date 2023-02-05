@@ -1,4 +1,4 @@
-package nn.core;
+package learn.nn.core;
 
 /**
  * A LogisticUnit is a Unit that uses a sigmoid

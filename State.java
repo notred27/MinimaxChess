@@ -4,7 +4,8 @@ import java.util.HashMap;
 
 import PieceClass.*;
 import learn.nn.core.MultiLayerFeedForwardNeuralNetwork;
-import learn.*;
+import learn.NNChessUtil;
+import learn.nn.core.*;
 
 public class State {
     // State variables

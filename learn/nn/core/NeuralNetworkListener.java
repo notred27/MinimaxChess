@@ -1,4 +1,4 @@
-package nn.core;
+package learn.nn.core;
 
 /**
  * Interface implemented by objects that want to be notified of changes to a NeuralNetwork during training.
