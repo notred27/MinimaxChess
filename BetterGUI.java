@@ -12,6 +12,7 @@ import javax.swing.event.MouseInputListener;
 import PieceClass.Bishop;
 import PieceClass.Knight;
 import PieceClass.Location;
+import PieceClass.Move;
 import PieceClass.Piece;
 import PieceClass.Queen;
 import PieceClass.Rook;
@@ -203,8 +204,35 @@ public class BetterGUI extends JPanel implements MouseInputListener {
             } catch (IOException e1) {
                 e1.printStackTrace();
             }
+
+            drawMoveHints((Graphics2D) g, w);
         }
 
+    }
+
+    // Draws a gray dot on every tile the selected piece can legally move to,
+    // and a gray ring around pieces it can capture (so the dot doesn't cover them)
+    public void drawMoveHints(Graphics2D g, int w) {
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setColor(new Color(80, 80, 80, 110));
+        g.setStroke(new BasicStroke(w / 12f));
+
+        boolean[][] drawn = new boolean[8][8]; // Promotions list the same square once per piece choice
+        for (Move m : engine.s.getValidMoves()) { // Only the side to move's legal moves
+            if (m.frow != frow || m.fcol != fcol || drawn[m.trow][m.tcol]) {
+                continue;
+            }
+            drawn[m.trow][m.tcol] = true;
+            int x = m.tcol * w + boarderOffset;
+            int y = m.trow * w;
+            if (engine.s.getPieceAt(m.trow, m.tcol) != null) {
+                int inset = w / 16;
+                g.drawOval(x + inset, y + inset, w - 2 * inset, w - 2 * inset);
+            } else {
+                int d = w / 3;
+                g.fillOval(x + (w - d) / 2, y + (w - d) / 2, d, d);
+            }
+        }
     }
 
     @Override
@@ -331,8 +359,8 @@ public class BetterGUI extends JPanel implements MouseInputListener {
             // Get rid of old pawn
             engine.s.map.remove(new Location(row, col));
 
-            // Add new piece
-            switch (n) {
+            // Add new piece (closing the dialog defaults to a queen)
+            switch (n < 0 ? 3 : n) {
                 case 0:
                     engine.s.map.put(new Location(row, col), new Knight(!engine.s.getTurn(), row, col));
                     break;

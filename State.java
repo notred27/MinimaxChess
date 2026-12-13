@@ -94,7 +94,7 @@ public class State {
             }
         }
 
-        if (gameOver()) {
+        if (isCheckmate()) { // Stalemate is a draw, not a win
             sum += 100 * (currentTurn ? -1 : 1);
         }
 
@@ -107,7 +107,7 @@ public class State {
             }
         }
 
-        if (gameOver()) {
+        if (isCheckmate()) { // Stalemate is a draw, not a win
             sum += 100 * (currentTurn ? -1 : 1);
         }
         nextTurn();
@@ -324,8 +324,8 @@ public class State {
             if (moving.getType() == 6) { // Prevents castling when King is in check
                 if (m.equals(new Move(m.frow, m.fcol, m.frow, m.fcol - 2, 6, -1))
                         || m.equals(new Move(m.frow, m.fcol, m.frow, m.fcol + 2, 6, -1))) {
-                    if (kingThreatened()) {
-                        rejects.add(m);
+                    if (kingThreatened() || squareAttacked(m.frow, m.fcol, m.frow, (m.fcol + m.tcol) / 2)) {
+                        rejects.add(m); // Can't castle out of or through check
                     }
                 }
             }
@@ -359,6 +359,18 @@ public class State {
         allMoves.removeAll(rejects);
         return allMoves;
 
+    }
+
+    // True if moving the king from (frow, fcol) to (trow, tcol) would leave it attacked
+    boolean squareAttacked(int frow, int fcol, int trow, int tcol) {
+        State copy = this.getCopy();
+        Piece king = copy.map.get(new Location(frow, fcol));
+        updatePieceInMap(copy, king, frow, fcol, trow, tcol);
+        return copy.kingThreatened();
+    }
+
+    public boolean isCheckmate() {
+        return getValidMoves().size() == 0 && kingThreatened();
     }
 
     public void updatePieceInMap(State s, Piece cur, int frow, int fcol, int trow, int tcol) {

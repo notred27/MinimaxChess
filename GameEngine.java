@@ -88,6 +88,21 @@ public class GameEngine {
         return false;
     }
 
+    // Removes castling rights when a rook leaves, or something lands on, a corner square
+    public static void updateCastleRights(State state, int frow, int fcol, int trow, int tcol) {
+        int[][] squares = { { frow, fcol }, { trow, tcol } };
+        for (int[] sq : squares) {
+            if ((sq[0] == 0 || sq[0] == 7) && (sq[1] == 0 || sq[1] == 7)) {
+                boolean color = (sq[0] == 7); // Row 7 corners are white's rooks
+                for (Piece p : state.map.values()) {
+                    if (p.type == 6 && p.color == color) {
+                        ((King) p).revokeCastle(sq[1] == 0);
+                    }
+                }
+            }
+        }
+    }
+
     Move lastMove = null; // TODO: Use this to do en passant later
 
     public int nextTurn(int frow, int fcol, int trow, int tcol) {
@@ -112,6 +127,7 @@ public class GameEngine {
                 s.updatePieceInMap(s, cur, frow, fcol, trow, tcol);
 
                 retState = (castle(s, cur, frow, fcol, trow, tcol) == true ? 2 : retState); // Castle
+                updateCastleRights(s, frow, fcol, trow, tcol);
                 s.nextTurn();
                 retState = (s.kingThreatened() == true ? 3 : retState); // Check
 
@@ -135,16 +151,17 @@ public class GameEngine {
             if (validMoves.contains(new Move(m.frow, m.fcol, m.trow, m.tcol, cur.type, -1))
                     && cur.color == state.getTurn()) {
 
-                Piece p = s.getPieceAt(m.trow, m.tcol);
+                Piece p = state.getPieceAt(m.trow, m.tcol);
                 retState = (p != null ? 1 : retState); // Capture
                 state.updatePieceInMap(state, cur, m.frow, m.fcol, m.trow, m.tcol);
 
                 botPromotion(cur, state, m);
 
-                //retState = (castle(s, cur, m.frow, m.fcol, m.trow, m.tcol) == true ? 2 : retState); // Castle //TODO for some reason this causes a lot of castling errors???
+                retState = (castle(state, cur, m.frow, m.fcol, m.trow, m.tcol) == true ? 2 : retState); // Castle
+                updateCastleRights(state, m.frow, m.fcol, m.trow, m.tcol);
 
                 state.nextTurn();
-                retState = (s.kingThreatened() == true ? 3 : retState); // Check
+                retState = (state.kingThreatened() == true ? 3 : retState); // Check
                 return retState;
             }
         }
@@ -154,7 +171,7 @@ public class GameEngine {
     public void botPromotion(Piece cur, State state, Move m) {
         if (cur.type == 1 && m.piece != 1) {
             state.map.remove(new Location(cur.row, cur.col));
-            switch (lastMove.piece) {
+            switch (m.piece) { // The promotion piece chosen by this move
                 case 2:
                     state.map.put(new Location(m.trow, m.tcol), new Knight(cur.color, m.trow, m.tcol));
                     break;
