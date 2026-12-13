@@ -25,6 +25,11 @@ public class King extends Piece {
         return k;
     }
 
+    // "L" and/or "R" for the sides this king can still castle on (used to tell positions apart)
+    public String castleRights() {
+        return (castleLeft ? "L" : "") + (castleRight ? "R" : "");
+    }
+
     // Removes castling on one side (e.g. when that side's rook moves or is captured)
     public void revokeCastle(boolean left) {
         if (left) {

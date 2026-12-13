@@ -21,6 +21,7 @@ public class GameEngine {
         this.aiType = ai;
         s = new State();
         initPieceArray(s.map);
+        recordPosition(); // The starting position counts as the first occurrence
         System.out.println(s.toFEN());
     }
 
@@ -103,7 +104,24 @@ public class GameEngine {
         }
     }
 
-    Move lastMove = null; // TODO: Use this to do en passant later
+    Move lastMove = null;
+
+    // How many times each position has occurred in the real game (for threefold repetition)
+    HashMap<String, Integer> history = new HashMap<String, Integer>();
+
+    // Call once after every completed move in the real game (after any promotion choice)
+    public void recordPosition() {
+        history.merge(s.positionKey(), 1, Integer::sum);
+    }
+
+    public int timesSeen(State state) {
+        return history.getOrDefault(state.positionKey(), 0);
+    }
+
+    // Draw when the current position has now occurred three times
+    public boolean isRepetitionDraw() {
+        return timesSeen(s) >= 3;
+    }
 
     public int nextTurn(int frow, int fcol, int trow, int tcol) {
         // -1: move not made
@@ -123,8 +141,10 @@ public class GameEngine {
                 lastMove = validMoves.get(validMoves.indexOf(new Move(frow, fcol, trow, tcol, cur.type, -1)));
 
                 Piece p = s.getPieceAt(trow, tcol);
-                retState = (p != null ? 1 : retState); // Capture
+                boolean enPassant = s.isEnPassant(cur, fcol, trow, tcol);
+                retState = (p != null || enPassant ? 1 : retState); // Capture
                 s.updatePieceInMap(s, cur, frow, fcol, trow, tcol);
+                s.afterMove(cur, frow, fcol, trow, tcol, enPassant);
 
                 retState = (castle(s, cur, frow, fcol, trow, tcol) == true ? 2 : retState); // Castle
                 updateCastleRights(s, frow, fcol, trow, tcol);
@@ -152,8 +172,10 @@ public class GameEngine {
                     && cur.color == state.getTurn()) {
 
                 Piece p = state.getPieceAt(m.trow, m.tcol);
-                retState = (p != null ? 1 : retState); // Capture
+                boolean enPassant = state.isEnPassant(cur, m.fcol, m.trow, m.tcol);
+                retState = (p != null || enPassant ? 1 : retState); // Capture
                 state.updatePieceInMap(state, cur, m.frow, m.fcol, m.trow, m.tcol);
+                state.afterMove(cur, m.frow, m.fcol, m.trow, m.tcol, enPassant);
 
                 botPromotion(cur, state, m);
 
