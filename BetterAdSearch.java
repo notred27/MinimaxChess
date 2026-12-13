@@ -21,39 +21,41 @@ public class BetterAdSearch implements AITurn {
     }
 
     double utilFactor = 0.50;
-    double alpha = Integer.MIN_VALUE;
-    double beta = Integer.MIN_VALUE;
 
-    public double minimaxTrial(GameEngine g, State state, double startingUtil, boolean maximize, int depth) {
+    // alpha: best score the maximizer is already guaranteed on this path
+    // beta: best score the minimizer is already guaranteed on this path
+    // Both are passed down per node, so one branch's bounds never leak into another.
+    public double minimaxTrial(GameEngine g, State state, double startingUtil, boolean maximize, int depth,
+            double alpha, double beta) {
         ArrayList<State> curLevel = g.nextGeneration(state);
         if (depth <= 0 || curLevel.size() == 0) { // Return terminal utility
             return util(state) + startingUtil;
         }
 
         if (maximize) { // maximize level
-            double value = Integer.MIN_VALUE;
+            double value = Double.NEGATIVE_INFINITY;
             for (int i = 0; i < curLevel.size(); i++) {
                 statesSearched++;
                 value = Math.max(value, minimaxTrial(g, curLevel.get(i), startingUtil + util(state) * utilFactor,
-                        false, depth - 1));
-                if (value > beta) { // are these supposed to be equal?
+                        false, depth - 1, alpha, beta));
+                alpha = Math.max(alpha, value);
+                if (alpha >= beta) { // Minimizer above will never allow this line
                     break;
                 }
-                alpha = Math.max(alpha, value);
             }
             return value; // util
 
         } else { // minimizing
-            double value = Integer.MAX_VALUE;
+            double value = Double.POSITIVE_INFINITY;
             for (int i = 0; i < curLevel.size(); i++) {
                 statesSearched++;
                 value = Math.min(value,
                         minimaxTrial(g, curLevel.get(i), startingUtil + util(state) * utilFactor, true,
-                                depth - 1));
-                if (value < alpha) { // are these supposed to be equal?
+                                depth - 1, alpha, beta));
+                beta = Math.min(beta, value);
+                if (beta <= alpha) { // Maximizer above will never allow this line
                     break;
                 }
-                beta = Math.min(beta, value);
             }
 
             return value; // util
@@ -61,8 +63,8 @@ public class BetterAdSearch implements AITurn {
     }
 
     public Move minimaxTrialCall(GameEngine g, double startingUtil, boolean maximize, int depth) {
-        alpha = Integer.MIN_VALUE;
-        beta = Integer.MIN_VALUE;
+        double alpha = Double.NEGATIVE_INFINITY;
+        double beta = Double.POSITIVE_INFINITY;
         long start = System.nanoTime();
         ArrayList<State> startGeneration = g.nextGeneration(g.s);
         double[] storage = new double[startGeneration.size()];
@@ -70,7 +72,14 @@ public class BetterAdSearch implements AITurn {
         for (int i = 0; i < startGeneration.size(); i++) {
             statesSearched++;
             storage[i] = minimaxTrial(g, startGeneration.get(i),
-                    startingUtil + util(startGeneration.get(i)) * utilFactor, !maximize, depth - 1);
+                    startingUtil + util(startGeneration.get(i)) * utilFactor, !maximize, depth - 1, alpha, beta);
+
+            // Tighten the root's own bound with the best move found so far
+            if (maximize) {
+                alpha = Math.max(alpha, storage[i]);
+            } else {
+                beta = Math.min(beta, storage[i]);
+            }
         }
 
         if (maximize) { // maximize level
