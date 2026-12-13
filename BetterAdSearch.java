@@ -22,16 +22,17 @@ public class BetterAdSearch implements AITurn {
     // beta: best score the minimizer is already guaranteed on this path
     // Both are passed down per node, so one branch's bounds never leak into another.
     public double minimaxTrial(GameEngine g, State state, boolean maximize, int depth, double alpha, double beta) {
-        ArrayList<State> curLevel = g.nextGeneration(state);
-        if (depth <= 0 || curLevel.size() == 0) { // Score only the position this line ends on
-            return evaluate(state, curLevel.size() == 0);
+        ArrayList<Move> moves = state.getValidMoves();
+        if (depth <= 0 || moves.size() == 0) { // Score only the position this line ends on
+            return evaluate(state, moves.size() == 0);
         }
+        orderMoves(moves);
 
         if (maximize) { // maximize level
             double value = Double.NEGATIVE_INFINITY;
-            for (int i = 0; i < curLevel.size(); i++) {
+            for (Move m : moves) {
                 statesSearched++;
-                value = Math.max(value, minimaxTrial(g, curLevel.get(i), false, depth - 1, alpha, beta));
+                value = Math.max(value, minimaxTrial(g, play(g, state, m), false, depth - 1, alpha, beta));
                 alpha = Math.max(alpha, value);
                 if (alpha >= beta) { // Minimizer above will never allow this line
                     break;
@@ -41,9 +42,9 @@ public class BetterAdSearch implements AITurn {
 
         } else { // minimizing
             double value = Double.POSITIVE_INFINITY;
-            for (int i = 0; i < curLevel.size(); i++) {
+            for (Move m : moves) {
                 statesSearched++;
-                value = Math.min(value, minimaxTrial(g, curLevel.get(i), true, depth - 1, alpha, beta));
+                value = Math.min(value, minimaxTrial(g, play(g, state, m), true, depth - 1, alpha, beta));
                 beta = Math.min(beta, value);
                 if (beta <= alpha) { // Maximizer above will never allow this line
                     break;
@@ -57,46 +58,58 @@ public class BetterAdSearch implements AITurn {
         double alpha = Double.NEGATIVE_INFINITY;
         double beta = Double.POSITIVE_INFINITY;
         long start = System.nanoTime();
-        ArrayList<State> startGeneration = g.nextGeneration(g.s);
-        double[] storage = new double[startGeneration.size()];
 
-        for (int i = 0; i < startGeneration.size(); i++) {
+        ArrayList<Move> moves = g.s.getValidMoves();
+        orderMoves(moves);
+
+        // Each move is searched right after it is played, so the move and its score stay paired
+        Move best = null;
+        double bestScore = maximize ? Double.NEGATIVE_INFINITY : Double.POSITIVE_INFINITY;
+        System.out.print(maximize ? "max: " : "min: ");
+        for (Move m : moves) {
             statesSearched++;
-            storage[i] = minimaxTrial(g, startGeneration.get(i), !maximize, depth - 1, alpha, beta);
+            double score = minimaxTrial(g, play(g, g.s, m), !maximize, depth - 1, alpha, beta);
+            System.out.print(score + " ");
+
+            if (best == null || (maximize ? score > bestScore : score < bestScore)) {
+                best = m;
+                bestScore = score;
+            }
 
             // Tighten the root's own bound with the best move found so far
             if (maximize) {
-                alpha = Math.max(alpha, storage[i]);
+                alpha = Math.max(alpha, score);
             } else {
-                beta = Math.min(beta, storage[i]);
+                beta = Math.min(beta, score);
             }
         }
 
-        if (maximize) { // maximize level
-            int maxIndex = 0;
-            System.out.print("max: ");
-            for (int i = 0; i < storage.length; i++) {
-                System.out.print(storage[i] + " ");
-                if (storage[i] > storage[maxIndex]) {
-                    maxIndex = i;
-                }
-            }
-            System.out.println("Found best move [" + maxIndex + "] in " + (System.nanoTime() - start) / 1000000000.0
-                    + " seconds: ");
-            return g.s.getValidMoves().get(maxIndex);
-        } else {
-            int minIndex = 0;
-            System.out.print("min: ");
-            for (int i = 0; i < storage.length; i++) {
-                System.out.print(storage[i] + " ");
-                if (storage[i] < storage[minIndex]) {
-                    minIndex = i;
-                }
-            }
-            System.out.println("Found best move [" + minIndex + "] in " + (System.nanoTime() - start) / 1000000000.0
-                    + " seconds: ");
-            return g.s.getValidMoves().get(minIndex);
+        System.out.println("Found best move " + best + " in " + (System.nanoTime() - start) / 1000000000.0
+                + " seconds: ");
+        return best;
+    }
+
+    // Returns a copy of the state with the move played. Positions are only built
+    // when the search actually reaches them, so pruned moves cost nothing.
+    State play(GameEngine g, State state, Move m) {
+        State child = state.getCopy();
+        g.nextTurnBot(child, m);
+        return child;
+    }
+
+    // Capture-first ordering (MVV-LVA): captures of the most valuable piece first,
+    // using the cheapest attacker; then everything else in its original order.
+    // Better moves early give tighter bounds, so alpha-beta prunes more.
+    void orderMoves(ArrayList<Move> moves) {
+        moves.sort((a, b) -> Integer.compare(orderScore(b), orderScore(a))); // Stable, so ties keep their order
+    }
+
+    int orderScore(Move m) {
+        if (!m.captures()) {
+            return 0;
         }
+        // m.piece is the promotion piece for promotions, which is fine: those are rare and still captures
+        return 10 * VALUE[m.capturedPiece] - VALUE[m.piece] + 1000; // +1000 keeps every capture above 0
     }
 
     // ---------------------------------------------------------------------
