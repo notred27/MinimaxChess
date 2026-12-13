@@ -255,6 +255,7 @@ public class BetterGUI extends JPanel implements MouseInputListener {
             soundBoard(move);
             engine.s.incrementTurn();
             promotePawns(row, col); // For human players
+            engine.recordPosition();
 
             try {
                 drawBoard((Graphics2D) this.getComponentGraphics(getGraphics()), windowSize / 8);
@@ -270,6 +271,7 @@ public class BetterGUI extends JPanel implements MouseInputListener {
 
             engine.aiType.nextTurn(engine);
             engine.s.incrementTurn();
+            engine.recordPosition();
             repaint(); // Repaint to move piece and remove marked tile from mousePressed
             testGameOver();
 
@@ -313,6 +315,16 @@ public class BetterGUI extends JPanel implements MouseInputListener {
 
     public void testGameOver() {
         // Shows a win dialog box if a player has won, or a stalemate has been reached
+        if (engine.isRepetitionDraw()) {
+            playSound("stalemate");
+            JOptionPane.showMessageDialog(parent,
+                    "Draw! The same position has occurred three times.",
+                    "GAME OVER",
+                    JOptionPane.INFORMATION_MESSAGE);
+            parent.setVisible(false);
+            System.exit(0);
+        }
+
         if (engine.s.gameOver()) {
 
             if (!engine.s.kingThreatened()) {

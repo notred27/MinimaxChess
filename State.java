@@ -12,6 +12,11 @@ public class State {
     boolean currentTurn = true; // white:true black:false
     HashMap<Location, Piece> map = new HashMap<Location, Piece>();
     int turnNumber = 0;
+
+    // En passant target: the square a pawn skipped over on the previous move's double step (-1 if none)
+    int epRow = -1;
+    int epCol = -1;
+
     public static MultiLayerFeedForwardNeuralNetwork nn = (MultiLayerFeedForwardNeuralNetwork) NNChessUtil.readFromFile(
             new File("learn\\78.txt"));
 
@@ -45,7 +50,67 @@ public class State {
         State n = new State();
         n.map = m;
         n.currentTurn = currentTurn;
+        n.epRow = epRow;
+        n.epCol = epCol;
         return n;
+    }
+
+    // True if this pawn move is an en passant capture (diagonal onto the empty target square)
+    public boolean isEnPassant(Piece cur, int fcol, int trow, int tcol) {
+        return cur.type == 1 && fcol != tcol && trow == epRow && tcol == epCol && getPieceAt(trow, tcol) == null;
+    }
+
+    // Call right after a piece has been moved: removes a pawn taken en passant,
+    // and records a new en passant target if a pawn just moved two squares
+    public void afterMove(Piece cur, int frow, int fcol, int trow, int tcol, boolean enPassant) {
+        if (enPassant) {
+            map.remove(new Location(frow, tcol)); // The captured pawn sits beside the start square
+        }
+        if (cur.type == 1 && Math.abs(trow - frow) == 2) {
+            epRow = (frow + trow) / 2;
+            epCol = fcol;
+        } else {
+            epRow = -1;
+            epCol = -1;
+        }
+    }
+
+    // Identifies a position for repetition: pieces, side to move, castling rights and
+    // whether an en passant capture is possible
+    public String positionKey() {
+        String key = toFEN();
+        Piece wk = null, bk = null;
+        for (Piece p : map.values()) {
+            if (p.type == 6) {
+                if (p.color) {
+                    wk = p;
+                } else {
+                    bk = p;
+                }
+            }
+        }
+        key += " " + (wk == null ? "" : ((King) wk).castleRights()) + "/" + (bk == null ? "" : ((King) bk).castleRights());
+        for (Move m : enPassantMoves()) {
+            key += " ep" + m.tcol;
+            break;
+        }
+        return key;
+    }
+
+    // En passant captures available to the side to move (before the check test)
+    ArrayList<Move> enPassantMoves() {
+        ArrayList<Move> moves = new ArrayList<Move>();
+        if (epCol == -1) {
+            return moves;
+        }
+        int fromRow = epRow + (currentTurn ? 1 : -1); // White captures upward (toward row 0)
+        for (int dc = -1; dc <= 1; dc += 2) {
+            Piece p = getPieceAt(fromRow, epCol + dc);
+            if (p != null && p.type == 1 && p.color == currentTurn) {
+                moves.add(new Move(fromRow, epCol + dc, epRow, epCol, 1, 1));
+            }
+        }
+        return moves;
     }
 
     int getPieceValue(int type) {
@@ -313,6 +378,7 @@ public class State {
                 }
             }
         }
+        allMoves.addAll(enPassantMoves());
 
         ArrayList<Move> rejects = new ArrayList<Move>(); // Keep track of moves that are invalid
         for (Move m : allMoves) {
@@ -331,7 +397,11 @@ public class State {
             }
 
             // Make each move, and see if the resulting state has a king in check
+            boolean enPassant = isEnPassant(moving, m.fcol, m.trow, m.tcol);
             updatePieceInMap(copy, moving, m.frow, m.fcol, m.trow, m.tcol);
+            if (enPassant) { // Also lift the captured pawn, which can expose the king along a rank
+                copy.map.remove(new Location(m.frow, m.tcol));
+            }
 
             ArrayList<Move> nextGen = new ArrayList<Move>();
             for (Piece p : copy.map.values()) {

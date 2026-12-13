@@ -4,14 +4,15 @@ A Java Swing chess game where you play white against a computer opponent. The bo
 
 ## Features
 
-- Full legal move generation, including castling (no castling out of, through or into check) and pawn promotion with a piece picker
-- Check, checkmate and stalemate detection
+- Full legal move generation, including castling (no castling out of, through or into check), en passant and pawn promotion with a piece picker
+- Check, checkmate, stalemate and threefold-repetition draw detection
 - Move hints: hold a piece to see gray dots on the squares it can move to, and rings around pieces it can capture
 - Sound effects for moves, captures, castling, check, checkmate and stalemate
 - Computer opponent (black):
   - 3-ply minimax search with alpha-beta pruning
   - Capture-first move ordering (most valuable victim, least valuable attacker) so pruning cuts more
   - Evaluation from material (in centipawns) plus piece-square tables, with a separate king table for the endgame
+  - Takes a repetition draw when it is losing and avoids one when it is winning
 
 ## Running it
 
@@ -45,6 +46,7 @@ Press on one of your pieces, drag to the target square and release. Legal destin
 
 ## Known limitations
 
-- No en passant, and no draws by repetition, the 50-move rule or insufficient material (apart from king vs. king)
+- No draws by the 50-move rule or insufficient material (apart from king vs. king)
+- The bot only checks for repetition on its next move, not deeper in its search
 - The bot has no quiescence search, so it can still misjudge a capture on the last move it looks at
 - The saved neural network (`learn/78.txt`) was serialized before the network classes moved into the `learn` package, so it no longer loads; the current bot does not use it

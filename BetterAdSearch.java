@@ -68,7 +68,13 @@ public class BetterAdSearch implements AITurn {
         System.out.print(maximize ? "max: " : "min: ");
         for (Move m : moves) {
             statesSearched++;
-            double score = minimaxTrial(g, play(g, g.s, m), !maximize, depth - 1, alpha, beta);
+            State child = play(g, g.s, m);
+            double score;
+            if (g.timesSeen(child) >= 2) {
+                score = 0; // This move repeats a position for the third time: a draw
+            } else {
+                score = minimaxTrial(g, child, !maximize, depth - 1, alpha, beta);
+            }
             System.out.print(score + " ");
 
             if (best == null || (maximize ? score > bestScore : score < bestScore)) {
