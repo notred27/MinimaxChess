@@ -19,7 +19,19 @@ public class King extends Piece {
 
     @Override
     public King getCopy() {
-        return new King(color, row, col);
+        King k = new King(color, row, col);
+        k.castleLeft = castleLeft; // Keep castling rights when the board is copied
+        k.castleRight = castleRight;
+        return k;
+    }
+
+    // Removes castling on one side (e.g. when that side's rook moves or is captured)
+    public void revokeCastle(boolean left) {
+        if (left) {
+            castleLeft = false;
+        } else {
+            castleRight = false;
+        }
     }
 
     public void moveHelper(ArrayList<Move> moves, HashMap<Location, Piece> map, int rowOffset, int colOffset) {
@@ -57,14 +69,14 @@ public class King extends Piece {
                     && map.get(new Location(7, 3)) == null) {
                 // White castle left
                 Piece p = map.get(new Location(7, 0));
-                if (p != null && p.color == color) {
+                if (p != null && p.type == 3 && p.color == color && col == 4) {
                     moves.add(new Move(row, col, row, col - 2, 6, 0));
                 }
             } else if (!color && row == 0 & map.get(new Location(0, 1)) == null && map.get(new Location(0, 2)) == null
                     && map.get(new Location(0, 3)) == null) {
                 // Black castle left
                 Piece p = map.get(new Location(0, 0));
-                if (p != null && p.color == color) {
+                if (p != null && p.type == 3 && p.color == color && col == 4) {
                     moves.add(new Move(row, col, row, col - 2, 6, 0));
                 }
             }
@@ -74,14 +86,14 @@ public class King extends Piece {
             if (color && row == 7 & map.get(new Location(7, 5)) == null && map.get(new Location(7, 6)) == null) {
                 // White castle right
                 Piece p = map.get(new Location(7, 7));
-                if (p != null && p.color == color) {
+                if (p != null && p.type == 3 && p.color == color && col == 4) {
                     moves.add(new Move(row, col, row, col + 2, 6, 0));
                 }
             } else if (!color && row == 0 & map.get(new Location(0, 5)) == null
                     && map.get(new Location(0, 6)) == null) {
                 // Black castle right
                 Piece p = map.get(new Location(0, 7));
-                if (p != null && p.color == color) {
+                if (p != null && p.type == 3 && p.color == color && col == 4) {
                     moves.add(new Move(row, col, row, col + 2, 6, 0));
                 }
             }

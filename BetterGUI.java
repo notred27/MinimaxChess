@@ -331,8 +331,8 @@ public class BetterGUI extends JPanel implements MouseInputListener {
             // Get rid of old pawn
             engine.s.map.remove(new Location(row, col));
 
-            // Add new piece
-            switch (n) {
+            // Add new piece (closing the dialog defaults to a queen)
+            switch (n < 0 ? 3 : n) {
                 case 0:
                     engine.s.map.put(new Location(row, col), new Knight(!engine.s.getTurn(), row, col));
                     break;

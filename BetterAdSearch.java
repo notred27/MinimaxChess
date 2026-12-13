@@ -115,8 +115,10 @@ public class BetterAdSearch implements AITurn {
         }
 
         //Terminal util
-        if (s.gameOver()) {
-            util += 500 * turn;
+        // The side to move has been checkmated, so score it as a loss for them.
+        // Stalemate counts as a draw and adds nothing.
+        if (s.isCheckmate()) {
+            util -= 500 * turn;
         }
 
         // for (Move m: s.getValidMoves()) {
